@@ -54,22 +54,20 @@ def listen_for_bonzi(device_index=None):
         data = stream.read(4000, exception_on_overflow=False)
         if recognizer.AcceptWaveform(data):
             result = recognizer.Result()
-            text = json.loads(result).get("text", "")
+            text = json.loads(result).get("text", "").strip().lower()
             print(f"Heard: {text}")
 
             if command_active:
-                # Directly use the first captured text as the command
                 if text:
-                    llm_response = llm.request(text.strip())
+                    llm_response = llm.request(text)
                     print(f"LLM response: {llm_response}")
                     tts.say(llm_response)
-                command_active = False  # Reset after processing
+                command_active = False
 
-            words = text.split()
-            if any(keyword in text for keyword in keywords) and len(words) < 4 and not command_active:
+            if any(keyword in text for keyword in keywords) and len(words := text.split()) < 4 and not command_active:
                 bonzi_response.play_random_response()
                 time.sleep(.45)
-                command_active = True  # Enable command capture
+                command_active = True
 
 if __name__ == "__main__":
     config = mic.load_config()
